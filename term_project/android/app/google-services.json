@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "1085932568490",
-    "project_id": "fitnessapp-53174",
-    "storage_bucket": "fitnessapp-53174.firebasestorage.app"
+    "project_number": "845720878927",
+    "project_id": "fitpulse-ccb08",
+    "storage_bucket": "fitpulse-ccb08.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1085932568490:android:532ee69b3fe2a0d4e335d3",
+        "mobilesdk_app_id": "1:845720878927:android:2fe703622368d3a6ad4f3a",
         "android_client_info": {
           "package_name": "com.example.term_project"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAspA_gaVDje5Y28Sf-F355w4qmJ3n830k"
+          "current_key": "AIzaSyAAa5tMjrZi1yWRxUi6qgznE4uTvkkBvgI"
         }
       ],
       "services": {

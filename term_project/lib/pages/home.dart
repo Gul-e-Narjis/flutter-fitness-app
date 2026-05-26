@@ -1,868 +1,1156 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'app_colors.dart';
+import '../services/app_state.dart';
+import '../services/exercise_data.dart';
+import 'search_page.dart';
+import 'workout_detail.dart';
+import 'profile_screen.dart';
+import 'history_screen.dart';
+import 'progress_charts.dart';
+import 'workout_planner.dart';
+import 'step_counter.dart';
+import 'notifications_screen.dart';
+import 'custom_workout.dart';
 
-class Home extends StatelessWidget {
+// ── Home Wrapper ─────────────────────────────────────────────────────────────
+class Home extends StatefulWidget {
   const Home({super.key});
+  @override
+  State<Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<Home> {
+  int _currentIndex = 0;
+
+  final List<Widget> _pages = const [
+    HomeContent(),
+    SearchPage(),
+    HistoryScreen(),
+    ProfileScreen(),
+  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[100],
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header with greeting and profile
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      backgroundColor: AppColors.background,
+      body: IndexedStack(index: _currentIndex, children: _pages),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          border: Border(top: BorderSide(color: AppColors.border, width: 1)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.07),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: BottomNavigationBar(
+          currentIndex: _currentIndex,
+          onTap: (i) => setState(() => _currentIndex = i),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          selectedItemColor: AppColors.sageGreen,
+          unselectedItemColor: AppColors.textGrey,
+          selectedLabelStyle: const TextStyle(
+            fontWeight: FontWeight.w700,
+            fontSize: 11,
+          ),
+          type: BottomNavigationBarType.fixed,
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(Icons.home_outlined),
+              activeIcon: Icon(Icons.home_rounded),
+              label: 'Home',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.search_outlined),
+              activeIcon: Icon(Icons.search_rounded),
+              label: 'Explore',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.history_outlined),
+              activeIcon: Icon(Icons.history_rounded),
+              label: 'History',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.person_outline_rounded),
+              activeIcon: Icon(Icons.person_rounded),
+              label: 'Profile',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Home Content ─────────────────────────────────────────────────────────────
+class HomeContent extends StatelessWidget {
+  const HomeContent({super.key});
+
+  String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Good Morning';
+    if (h < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = context.watch<AppState>();
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── TOP HEADER ────────────────────────────
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF1E9FA3), Color(0xFF0A6B6F)],
+                ),
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(32),
+                  bottomRight: Radius.circular(32),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        "FITNESS FIRST",
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.grey[800],
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${_greeting()}  👋',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.85),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            appState.userName.split(' ')[0],
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.22),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              appState.fitnessGoal,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 5),
-                      Text(
-                        "Let's check your activity",
-                        style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                      Row(
+                        children: [
+                          GestureDetector(
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const NotificationsScreen(),
+                              ),
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.2),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.notifications_active_rounded,
+                                color: Color(0xFFFFD54F),
+                                size: 22,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          GestureDetector(
+                            onTap: () {},
+                            child: Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white.withOpacity(0.22),
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2,
+                                ),
+                              ),
+                              child:
+                                  appState.userName == 'Fitness User' ||
+                                      appState.userName.isEmpty
+                                  ? const Icon(
+                                      Icons.person_rounded,
+                                      color: Colors.white,
+                                      size: 28,
+                                    )
+                                  : Center(
+                                      child: Text(
+                                        appState.userName[0].toUpperCase(),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.blue.shade100,
-                      border: Border.all(color: Colors.blue.shade300, width: 2),
-                    ),
-                    child: Icon(
-                      Icons.fitness_center,
-                      color: Colors.blue.shade700,
-                      size: 30,
-                    ),
+
+                  const SizedBox(height: 24),
+
+                  // ── 3 Stat Cards ──────────────────────
+                  Row(
+                    children: [
+                      _StatCard(
+                        value: '${appState.totalWorkoutsCompleted}',
+                        label: 'Workouts',
+                        icon: Icons.fitness_center_rounded,
+                        iconColor: const Color(0xFFFFE082),
+                      ),
+                      const SizedBox(width: 10),
+                      _StatCard(
+                        value: '${appState.totalMinutesWorkedOut}',
+                        label: 'Minutes',
+                        icon: Icons.timer_rounded,
+                        iconColor: const Color(0xFFB2EBF2),
+                      ),
+                      const SizedBox(width: 10),
+                      _StatCard(
+                        value: appState.totalCaloriesBurned.toStringAsFixed(0),
+                        label: 'Calories',
+                        icon: Icons.local_fire_department_rounded,
+                        iconColor: const Color(0xFFFFCCBC),
+                      ),
+                    ],
                   ),
                 ],
               ),
+            ),
 
-              const SizedBox(height: 30),
+            const SizedBox(height: 22),
 
-              // Stats Cards
-              Row(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Finished Card
-                  Expanded(
-                    child: _buildStatCard(
-                      "Finished",
-                      "0",
-                      "Completed\nWorkouts",
-                      Colors.blue.shade50,
-                      Colors.blue,
+                  // ── QUICK ACCESS ──────────────────────
+                  const Text(
+                    'Quick Access',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textDark,
                     ),
                   ),
-                  const SizedBox(width: 15),
-                  // In Progress Card
-                  Expanded(
-                    child: _buildStatCard(
-                      "In progress",
-                      "0",
-                      "Workouts",
-                      Colors.orange.shade50,
-                      Colors.orange,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 15),
-
-              // Time Spent Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.green.shade50,
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Time spent",
-                      style: TextStyle(fontSize: 16, color: Colors.grey[700]),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          "0.0 Minutes",
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green.shade800,
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      _QuickTool(
+                        icon: Icons.bar_chart_rounded,
+                        label: 'Progress',
+                        color: const Color(0xFF1E9FA3),
+                        bgColor: AppColors.softBlue,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ProgressChartsScreen(),
                           ),
                         ),
-                        Icon(
-                          Icons.timer_outlined,
-                          color: Colors.green.shade800,
-                          size: 30,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 30),
-
-              // Discover New Workouts
-              Text(
-                "Discover new workouts",
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey[800],
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              // Workout Cards - Fixed height to prevent overflow
-              SizedBox(
-                height: 180, // Fixed height for the scrollable row
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      // Cardio Workout Card
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.pushNamed(
-                            context,
-                            '/workout_detail',
-                            arguments: {
-                              'workoutType': 'Cardio',
-                              'exercises': _getCardioExercises(),
-                            },
-                          );
-                        },
-                        child: _buildWorkoutCard(
-                          "Cardio",
-                          "4 Exercises",
-                          "30 Minutes",
-                          Colors.orange.shade100,
-                          Colors.orange,
-                          Icons.directions_run,
+                      ),
+                      const SizedBox(width: 12),
+                      _QuickTool(
+                        icon: Icons.calendar_month_rounded,
+                        label: 'Planner',
+                        color: const Color(0xFF8B7CF6),
+                        bgColor: AppColors.softPurple,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const WorkoutPlannerScreen(),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 15),
-                      // Arm Workout Card
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.pushNamed(
-                            context,
-                            '/workout_detail',
-                            arguments: {
-                              'workoutType': 'Arm',
-                              'exercises': _getArmExercises(),
-                            },
-                          );
-                        },
-                        child: _buildWorkoutCard(
-                          "Arm",
-                          "4 Exercises",
-                          "25 Minutes",
-                          Colors.blue.shade100,
-                          Colors.blue,
-                          Icons.fitness_center,
+                      const SizedBox(width: 12),
+                      _QuickTool(
+                        icon: Icons.directions_walk_rounded,
+                        label: 'Steps',
+                        color: const Color(0xFF43A047),
+                        bgColor: AppColors.softGreen,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const StepCounterScreen(),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 15),
-                      // Leg Workout Card
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.pushNamed(
-                            context,
-                            '/workout_detail',
-                            arguments: {
-                              'workoutType': 'Leg',
-                              'exercises': _getLegExercises(),
-                            },
-                          );
-                        },
-                        child: _buildWorkoutCard(
-                          "Leg",
-                          "4 Exercises",
-                          "28 Minutes",
-                          Colors.purple.shade100,
-                          Colors.purple,
-                          Icons.directions_walk,
-                        ),
-                      ),
-                      const SizedBox(width: 15),
-                      // Core Workout Card
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.pushNamed(
-                            context,
-                            '/workout_detail',
-                            arguments: {
-                              'workoutType': 'Core',
-                              'exercises': _getCoreExercises(),
-                            },
-                          );
-                        },
-                        child: _buildWorkoutCard(
-                          "Core",
-                          "4 Exercises",
-                          "22 Minutes",
-                          Colors.green.shade100,
-                          Colors.green,
-                          Icons.self_improvement,
-                        ),
-                      ),
-                      const SizedBox(width: 15),
-                      // Full Body Workout Card
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.pushNamed(
-                            context,
-                            '/workout_detail',
-                            arguments: {
-                              'workoutType': 'Full Body',
-                              'exercises': _getFullBodyExercises(),
-                            },
-                          );
-                        },
-                        child: _buildWorkoutCard(
-                          "Full Body",
-                          "4 Exercises",
-                          "35 Minutes",
-                          Colors.red.shade100,
-                          Colors.red,
-                          Icons.accessibility_new,
-                        ),
+                      const SizedBox(width: 12),
+                      _QuickTool(
+                        icon: Icons.calculate_outlined,
+                        label: 'BMI',
+                        color: const Color(0xFFE07B54),
+                        bgColor: AppColors.softOrange,
+                        onTap: () => Navigator.pushNamed(context, '/bmi'),
                       ),
                     ],
                   ),
-                ),
-              ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      _QuickTool(
+                        icon: Icons.tune_rounded,
+                        label: 'Custom',
+                        color: const Color(0xFF00897B),
+                        bgColor: const Color(0xFFE0F2F1),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const CustomWorkoutScreen(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      _QuickTool(
+                        icon: Icons.notifications_outlined,
+                        label: 'Reminders',
+                        color: const Color(0xFF7B61FF),
+                        bgColor: AppColors.softPurple,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const NotificationsScreen(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(child: SizedBox()),
+                      const SizedBox(width: 12),
+                      const Expanded(child: SizedBox()),
+                    ],
+                  ),
 
-              const SizedBox(height: 30),
+                  const SizedBox(height: 26),
 
-              // Top Workouts
-              Text(
-                "Top Workouts",
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey[800],
-                ),
-              ),
+                  // ── STREAK BANNER ─────────────────────
+                  _WeeklyStreakBanner(appState: appState),
 
-              const SizedBox(height: 15),
+                  const SizedBox(height: 26),
 
-              // Workout List - Make clickable
-              Column(
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.pushNamed(
-                        context,
-                        '/exercise_detail',
-                        arguments: {'exercise': _getSquatExercise()},
-                      );
-                    },
-                    child: _buildWorkoutItem(
-                      "Squats",
-                      "2 sets | 10 Repetition",
-                      "10:00",
-                      Icons.fitness_center,
-                      Colors.blue,
+                  // ── TODAY'S PLAN ──────────────────────
+                  _TodaysPlan(appState: appState),
+
+                  const SizedBox(height: 26),
+
+                  // ── WORKOUT CATEGORIES ────────────────
+                  const Text(
+                    'Workout Categories',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textDark,
                     ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    height: 110,
+                    child: ListView.builder(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: ExerciseDataService.categories.length,
+                      itemBuilder: (context, i) {
+                        final cat = ExerciseDataService.categories[i];
+                        final color = ExerciseDataService.getCategoryColor(cat);
+                        final icon = ExerciseDataService.getCategoryIcon(cat);
+                        return GestureDetector(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => WorkoutDetailPage(category: cat),
+                            ),
+                          ),
+                          child: Container(
+                            width: 100,
+                            margin: const EdgeInsets.only(right: 12),
+                            decoration: BoxDecoration(
+                              color: color.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: color.withOpacity(0.25),
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: color.withOpacity(0.15),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(icon, color: color, size: 26),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  cat,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: color,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+
+                  const SizedBox(height: 26),
+
+                  // ── RECENT WORKOUTS ───────────────────
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Recent Workouts',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textDark,
+                        ),
+                      ),
+                      if (appState.workoutHistory.isNotEmpty)
+                        TextButton(
+                          onPressed: () =>
+                              Navigator.pushNamed(context, '/history'),
+                          child: const Text(
+                            'See all',
+                            style: TextStyle(
+                              color: AppColors.sageGreen,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 10),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.pushNamed(
-                        context,
-                        '/exercise_detail',
-                        arguments: {'exercise': _getPushUpExercise()},
-                      );
-                    },
-                    child: _buildWorkoutItem(
-                      "Push Ups",
-                      "3 sets | 15 Repetition",
-                      "15:00",
-                      Icons.self_improvement,
-                      Colors.orange,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.pushNamed(
-                        context,
-                        '/exercise_detail',
-                        arguments: {'exercise': _getPlankExercise()},
-                      );
-                    },
-                    child: _buildWorkoutItem(
-                      "Plank",
-                      "3 sets | 30 Seconds",
-                      "5:00",
-                      Icons.timer,
-                      Colors.green,
-                    ),
-                  ),
+                  appState.workoutHistory.isEmpty
+                      ? _EmptyWorkouts()
+                      : Column(
+                          children: appState.workoutHistory
+                              .take(3)
+                              .map((s) => _RecentWorkoutCard(session: s))
+                              .toList(),
+                        ),
+
+                  const SizedBox(height: 26),
+
+                  // ── MOTIVATION ────────────────────────
+                  _MotivationCard(),
+                  const SizedBox(height: 20),
                 ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Stat Card (improved visibility) ──────────────────────────────────────────
+class _StatCard extends StatelessWidget {
+  final String value;
+  final String label;
+  final IconData icon;
+  final Color iconColor;
+
+  const _StatCard({
+    required this.value,
+    required this.label,
+    required this.icon,
+    required this.iconColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.18),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white.withOpacity(0.65), width: 1.5),
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.2),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.5),
+                  width: 1.5,
+                ),
+              ),
+              child: Icon(icon, color: iconColor, size: 24),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                color: Colors.white.withOpacity(0.85),
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Quick Tool ────────────────────────────────────────────────────────────────
+class _QuickTool extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final Color bgColor;
+  final VoidCallback onTap;
+
+  const _QuickTool({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.bgColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: color.withOpacity(0.2)),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, color: color, size: 26),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: color,
+                ),
               ),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        currentIndex: 0,
-        onTap: (index) {
-          // Navigation logic
-          if (index == 1) {
-            // Navigate to search page when search icon is tapped
-            Navigator.pushNamed(context, '/search');
-          }
-          // You can add more navigation logic for other tabs here
-        },
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home, color: Colors.blue),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.search, color: Colors.grey),
-            label: 'Search',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.fitness_center, color: Colors.grey),
-            label: 'Workouts',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person, color: Colors.grey),
-            label: 'Profile',
-          ),
-        ],
-      ),
     );
   }
+}
 
-  // Exercise data methods
-  List<Map<String, dynamic>> _getCardioExercises() {
-    return [
-      {
-        'name': 'Jumping Jacks',
-        'duration': '30 seconds',
-        'reps': '30 reps',
-        'description':
-            'A full-body cardiovascular exercise that improves heart health and coordination.',
-        'instructions':
-            'Stand with feet together and arms at sides. Jump while spreading legs and raising arms overhead. Return to starting position.',
-        'benefits':
-            'Improves cardiovascular endurance, burns calories, enhances coordination',
-        'difficulty': 'Beginner',
-        'icon': Icons.directions_run,
-        'category': 'Cardio',
-      },
-      {
-        'name': 'High Knees',
-        'duration': '45 seconds',
-        'reps': '40 reps',
-        'description': 'Running in place while bringing knees up to hip level.',
-        'instructions':
-            'Stand tall and run in place, bringing knees up to waist level. Pump arms for balance.',
-        'benefits':
-            'Strengthens core, improves running form, boosts heart rate',
-        'difficulty': 'Beginner',
-        'icon': Icons.directions_run,
-        'category': 'Cardio',
-      },
-      {
-        'name': 'Burpees',
-        'duration': '60 seconds',
-        'reps': '10 reps',
-        'description': 'A full-body exercise combining squat, plank, and jump.',
-        'instructions':
-            'From standing, drop into squat, kick feet back to plank, do pushup, return to squat, and jump up.',
-        'benefits':
-            'Full-body workout, builds strength and endurance, burns maximum calories',
-        'difficulty': 'Intermediate',
-        'icon': Icons.fitness_center,
-        'category': 'Cardio',
-      },
-      {
-        'name': 'Mountain Climbers',
-        'duration': '40 seconds',
-        'reps': '20 reps per side',
-        'description':
-            'Dynamic core exercise that also provides cardio benefits.',
-        'instructions':
-            'Start in plank position. Bring one knee toward chest, then switch legs in running motion.',
-        'benefits':
-            'Strengthens core, improves cardiovascular fitness, enhances coordination',
-        'difficulty': 'Intermediate',
-        'icon': Icons.self_improvement,
-        'category': 'Cardio',
-      },
-    ];
+// ── Weekly Streak Banner ──────────────────────────────────────────────────────
+class _WeeklyStreakBanner extends StatelessWidget {
+  final AppState appState;
+  const _WeeklyStreakBanner({required this.appState});
+
+  int get _streak {
+    if (appState.workoutHistory.isEmpty) return 0;
+    int s = 0;
+    final now = DateTime.now();
+    for (int i = 0; i < 30; i++) {
+      final day = now.subtract(Duration(days: i));
+      final worked = appState.workoutHistory.any((w) {
+        final d = DateTime.parse(w.date);
+        return d.year == day.year && d.month == day.month && d.day == day.day;
+      });
+      if (worked) {
+        s++;
+      } else if (i > 0) {
+        break;
+      }
+    }
+    return s;
   }
 
-  List<Map<String, dynamic>> _getArmExercises() {
-    return [
-      {
-        'name': 'Push Ups',
-        'duration': '30 seconds',
-        'reps': '15 reps',
-        'description':
-            'Classic bodyweight exercise for chest, shoulders, and triceps.',
-        'instructions':
-            'Start in plank position. Lower body until chest nearly touches floor, then push back up.',
-        'benefits':
-            'Builds upper body strength, improves core stability, no equipment needed',
-        'difficulty': 'Beginner',
-        'icon': Icons.fitness_center,
-        'category': 'Arm',
-      },
-      {
-        'name': 'Tricep Dips',
-        'duration': '45 seconds',
-        'reps': '12 reps',
-        'description':
-            'Targets triceps using body weight and a bench or chair.',
-        'instructions':
-            'Sit on edge of bench, place hands beside hips. Slide off bench and lower body by bending elbows.',
-        'benefits':
-            'Strengthens triceps, improves arm definition, can be done anywhere',
-        'difficulty': 'Beginner',
-        'icon': Icons.fitness_center,
-        'category': 'Arm',
-      },
-      {
-        'name': 'Bicep Curls',
-        'duration': '40 seconds',
-        'reps': '10 reps each arm',
-        'description': 'Isolation exercise for bicep muscles.',
-        'instructions':
-            'Hold weights with palms facing forward. Curl weights toward shoulders while keeping elbows stationary.',
-        'benefits': 'Builds bicep strength and size, improves arm definition',
-        'difficulty': 'Beginner',
-        'icon': Icons.fitness_center,
-        'category': 'Arm',
-      },
-      {
-        'name': 'Shoulder Press',
-        'duration': '35 seconds',
-        'reps': '12 reps',
-        'description': 'Compound exercise for shoulder development.',
-        'instructions':
-            'Sit or stand with weights at shoulder height. Press weights overhead until arms are fully extended.',
-        'benefits':
-            'Builds shoulder strength, improves upper body power, enhances posture',
-        'difficulty': 'Intermediate',
-        'icon': Icons.fitness_center,
-        'category': 'Arm',
-      },
-    ];
-  }
+  @override
+  Widget build(BuildContext context) {
+    final streak = _streak;
+    final weekly = appState.weeklyWorkouts;
+    final now = DateTime.now();
+    final dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-  List<Map<String, dynamic>> _getLegExercises() {
-    return [
-      {
-        'name': 'Squats',
-        'duration': '30 seconds',
-        'reps': '15 reps',
-        'description':
-            'Fundamental lower body exercise targeting quads, glutes, and hamstrings.',
-        'instructions':
-            'Stand with feet shoulder-width apart. Lower hips as if sitting in chair, keeping chest up.',
-        'benefits':
-            'Builds leg strength, improves mobility, enhances athletic performance',
-        'difficulty': 'Beginner',
-        'icon': Icons.directions_walk,
-        'category': 'Leg',
-      },
-      {
-        'name': 'Lunges',
-        'duration': '45 seconds',
-        'reps': '10 reps each leg',
-        'description':
-            'Unilateral exercise that improves balance and leg strength.',
-        'instructions':
-            'Step forward with one leg, lower hips until both knees are bent at 90-degree angle.',
-        'benefits':
-            'Improves balance, strengthens legs individually, enhances coordination',
-        'difficulty': 'Beginner',
-        'icon': Icons.directions_walk,
-        'category': 'Leg',
-      },
-      {
-        'name': 'Calf Raises',
-        'duration': '30 seconds',
-        'reps': '20 reps',
-        'description': 'Isolation exercise for calf muscles.',
-        'instructions':
-            'Stand tall and raise heels off ground, balancing on balls of feet. Lower back down.',
-        'benefits':
-            'Strengthens calves, improves ankle stability, enhances leg definition',
-        'difficulty': 'Beginner',
-        'icon': Icons.directions_walk,
-        'category': 'Leg',
-      },
-      {
-        'name': 'Glute Bridges',
-        'duration': '40 seconds',
-        'reps': '15 reps',
-        'description': 'Targets glute muscles and improves hip mobility.',
-        'instructions':
-            'Lie on back with knees bent. Lift hips toward ceiling, squeezing glutes at the top.',
-        'benefits':
-            'Activates glutes, improves hip mobility, helps with lower back pain',
-        'difficulty': 'Beginner',
-        'icon': Icons.directions_walk,
-        'category': 'Leg',
-      },
-    ];
-  }
-
-  List<Map<String, dynamic>> _getCoreExercises() {
-    return [
-      {
-        'name': 'Plank',
-        'duration': '30 seconds',
-        'reps': '3 sets',
-        'description':
-            'Isometric core exercise that strengthens entire abdominal region.',
-        'instructions':
-            'Hold push-up position with body straight from head to heels. Engage core muscles.',
-        'benefits': 'Strengthens core, improves posture, reduces back pain',
-        'difficulty': 'Beginner',
-        'icon': Icons.timer,
-        'category': 'Core',
-      },
-      {
-        'name': 'Russian Twists',
-        'duration': '45 seconds',
-        'reps': '20 reps',
-        'description': 'Rotational core exercise targeting obliques.',
-        'instructions':
-            'Sit with knees bent, lean back slightly. Twist torso from side to side.',
-        'benefits':
-            'Strengthens obliques, improves rotational strength, enhances balance',
-        'difficulty': 'Intermediate',
-        'icon': Icons.rotate_right,
-        'category': 'Core',
-      },
-      {
-        'name': 'Leg Raises',
-        'duration': '40 seconds',
-        'reps': '12 reps',
-        'description': 'Targets lower abdominal muscles.',
-        'instructions':
-            'Lie on back, raise legs to 90 degrees, then lower slowly without touching floor.',
-        'benefits':
-            'Strengthens lower abs, improves core stability, enhances hip flexibility',
-        'difficulty': 'Intermediate',
-        'icon': Icons.arrow_upward,
-        'category': 'Core',
-      },
-      {
-        'name': 'Bicycle Crunches',
-        'duration': '50 seconds',
-        'reps': '30 reps',
-        'description': 'Dynamic core exercise that mimics cycling motion.',
-        'instructions':
-            'Lie on back, bring opposite elbow to knee while extending other leg.',
-        'benefits': 'Works entire core, improves coordination, burns calories',
-        'difficulty': 'Beginner',
-        'icon': Icons.pedal_bike,
-        'category': 'Core',
-      },
-    ];
-  }
-
-  List<Map<String, dynamic>> _getFullBodyExercises() {
-    return [
-      {
-        'name': 'Burpees',
-        'duration': '60 seconds',
-        'reps': '8 reps',
-        'description':
-            'Full-body explosive movement combining multiple exercises.',
-        'instructions':
-            'Squat, kick back to plank, do pushup, return to squat, and jump up.',
-        'benefits':
-            'Full-body workout, maximum calorie burn, improves endurance',
-        'difficulty': 'Advanced',
-        'icon': Icons.fitness_center,
-        'category': 'Full Body',
-      },
-      {
-        'name': 'Kettlebell Swings',
-        'duration': '45 seconds',
-        'reps': '15 reps',
-        'description':
-            'Dynamic hip-hinging movement that works entire posterior chain.',
-        'instructions':
-            'Swing kettlebell from between legs to chest height using hip power.',
-        'benefits':
-            'Builds explosive power, strengthens glutes and hamstrings, improves cardio',
-        'difficulty': 'Intermediate',
-        'icon': Icons.fitness_center,
-        'category': 'Full Body',
-      },
-      {
-        'name': 'Renegade Rows',
-        'duration': '50 seconds',
-        'reps': '10 reps per side',
-        'description': 'Combines plank stability with upper body pulling.',
-        'instructions':
-            'In plank position with hands on weights, row one weight to side while balancing.',
-        'benefits':
-            'Works core and back simultaneously, improves stability, builds arm strength',
-        'difficulty': 'Advanced',
-        'icon': Icons.fitness_center,
-        'category': 'Full Body',
-      },
-      {
-        'name': 'Thrusters',
-        'duration': '40 seconds',
-        'reps': '12 reps',
-        'description':
-            'Combines front squat with overhead press in one fluid movement.',
-        'instructions':
-            'Perform front squat, then use momentum to press weights overhead as you stand.',
-        'benefits':
-            'Full-body coordination, builds leg and shoulder strength, metabolic conditioning',
-        'difficulty': 'Intermediate',
-        'icon': Icons.fitness_center,
-        'category': 'Full Body',
-      },
-    ];
-  }
-
-  Map<String, dynamic> _getSquatExercise() {
-    return {
-      'name': 'Squats',
-      'duration': '10:00',
-      'sets': '2 sets',
-      'reps': '10 Repetition',
-      'description':
-          'Fundamental lower body exercise that targets quads, glutes, hamstrings, and core.',
-      'instructions':
-          '1. Stand with feet shoulder-width apart\n2. Keep chest up and back straight\n3. Lower hips as if sitting in a chair\n4. Go until thighs are parallel to ground\n5. Push through heels to return to start',
-      'benefits':
-          '• Builds leg strength\n• Improves mobility\n• Enhances athletic performance\n• Burns calories\n• Strengthens core',
-      'difficulty': 'Beginner',
-      'musclesTargeted': 'Quadriceps, Glutes, Hamstrings, Core',
-      'equipment': 'None required',
-      'category': 'Leg',
-    };
-  }
-
-  Map<String, dynamic> _getPushUpExercise() {
-    return {
-      'name': 'Push Ups',
-      'duration': '15:00',
-      'sets': '3 sets',
-      'reps': '15 Repetition',
-      'description':
-          'Classic upper body exercise targeting chest, shoulders, triceps, and core.',
-      'instructions':
-          '1. Start in plank position with hands under shoulders\n2. Keep body straight from head to heels\n3. Lower chest to floor by bending elbows\n4. Push back up to starting position\n5. Keep core engaged throughout movement',
-      'benefits':
-          '• Builds upper body strength\n• Improves core stability\n• No equipment needed\n• Enhances pushing power\n• Improves bone density',
-      'difficulty': 'Beginner',
-      'musclesTargeted': 'Chest, Shoulders, Triceps, Core',
-      'equipment': 'None required',
-      'category': 'Arm',
-    };
-  }
-
-  Map<String, dynamic> _getPlankExercise() {
-    return {
-      'name': 'Plank',
-      'duration': '5:00',
-      'sets': '3 sets',
-      'reps': '30 Seconds hold',
-      'description':
-          'Isometric core exercise that strengthens the entire abdominal region and improves posture.',
-      'instructions':
-          '1. Place forearms on ground with elbows under shoulders\n2. Extend legs back and rise onto toes\n3. Keep body straight from head to heels\n4. Engage core and glutes\n5. Hold position without sagging hips',
-      'benefits':
-          '• Strengthens entire core\n• Improves posture\n• Reduces back pain\n• Enhances stability\n• No equipment needed',
-      'difficulty': 'Beginner',
-      'musclesTargeted': 'Abs, Obliques, Lower Back, Shoulders',
-      'equipment': 'None required',
-      'category': 'Core',
-    };
-  }
-
-  Widget _buildStatCard(
-    String title,
-    String value,
-    String subtitle,
-    Color color,
-    Color textColor,
-  ) {
     return Container(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(fontSize: 14, color: textColor.withOpacity(0.8)),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: textColor,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            subtitle,
-            style: TextStyle(fontSize: 12, color: textColor.withOpacity(0.8)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWorkoutCard(
-    String title,
-    String exercises,
-    String time,
-    Color bgColor,
-    Color textColor,
-    IconData icon,
-  ) {
-    return Container(
-      width: 160, // Slightly narrower to fit better
-      height: 160, // Fixed height
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: textColor,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            exercises,
-            style: TextStyle(fontSize: 14, color: textColor.withOpacity(0.8)),
-          ),
-          Text(
-            time,
-            style: TextStyle(fontSize: 14, color: textColor.withOpacity(0.8)),
-          ),
-          const Spacer(),
-          Align(
-            alignment: Alignment.bottomRight,
-            child: Icon(icon, size: 40, color: textColor.withOpacity(0.6)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWorkoutItem(
-    String title,
-    String subtitle,
-    String time,
-    IconData icon,
-    Color color,
-  ) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 0),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1E9FA3), Color(0xFF0A6B6F)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+            color: const Color(0xFF1E9FA3).withOpacity(0.3),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Text('🔥', style: TextStyle(fontSize: 24)),
+                        const SizedBox(width: 8),
+                        Text(
+                          streak == 0
+                              ? 'Start Your Streak!'
+                              : '$streak Day${streak == 1 ? '' : 's'} Streak!',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$weekly workout${weekly == 1 ? '' : 's'} this week  •  Keep going! 💪',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.85),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.emoji_events_rounded,
+                color: Colors.white,
+                size: 46,
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // ── 7-day indicator with labels ───────────
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(7, (i) {
+              final day = now.subtract(Duration(days: 6 - i));
+              final isToday = i == 6;
+              final worked = appState.workoutHistory.any((w) {
+                final d = DateTime.parse(w.date);
+                return d.year == day.year &&
+                    d.month == day.month &&
+                    d.day == day.day;
+              });
+              return Column(
+                children: [
+                  // Day label
+                  Text(
+                    dayLabels[day.weekday - 1],
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.7),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  // Circle
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: worked
+                          ? Colors.white
+                          : isToday
+                          ? Colors.white.withOpacity(0.35)
+                          : Colors.white.withOpacity(0.15),
+                      shape: BoxShape.circle,
+                      border: isToday && !worked
+                          ? Border.all(color: Colors.white, width: 2)
+                          : null,
+                    ),
+                    child: worked
+                        ? const Icon(
+                            Icons.check_rounded,
+                            size: 18,
+                            color: Color(0xFF1E9FA3),
+                          )
+                        : isToday
+                        ? const Icon(
+                            Icons.radio_button_unchecked,
+                            size: 18,
+                            color: Colors.white,
+                          )
+                        : null,
+                  ),
+                  const SizedBox(height: 4),
+                  // Date number
+                  Text(
+                    '${day.day}',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.65),
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Today's Plan ──────────────────────────────────────────────────────────────
+class _TodaysPlan extends StatelessWidget {
+  final AppState appState;
+  const _TodaysPlan({required this.appState});
+
+  @override
+  Widget build(BuildContext context) {
+    final days = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+    final today = days[DateTime.now().weekday - 1];
+    final plans = appState.getWorkoutsForDay(today);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              "Today's Plan — $today",
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textDark,
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const WorkoutPlannerScreen()),
+              ),
+              child: const Text(
+                'Edit',
+                style: TextStyle(
+                  color: AppColors.sageGreen,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        plans.isEmpty
+            ? Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.card,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.softBlue,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.event_available_outlined,
+                        color: AppColors.sageGreen,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Rest Day 😴',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textDark,
+                            fontSize: 15,
+                          ),
+                        ),
+                        Text(
+                          'No workouts planned — enjoy the rest!',
+                          style: TextStyle(
+                            color: AppColors.textGrey,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              )
+            : Column(
+                children: plans.map((plan) {
+                  final color = ExerciseDataService.getCategoryColor(
+                    plan.category,
+                  );
+                  final icon = ExerciseDataService.getCategoryIcon(
+                    plan.category,
+                  );
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.card,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: color.withOpacity(0.3)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: color.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(icon, color: color, size: 20),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                plan.category,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textDark,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              Text(
+                                plan.time,
+                                style: const TextStyle(
+                                  color: AppColors.textGrey,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  WorkoutDetailPage(category: plan.category),
+                            ),
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.sageGreen,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Text(
+                              'Start',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+      ],
+    );
+  }
+}
+
+// ── Recent Workout Card ───────────────────────────────────────────────────────
+class _RecentWorkoutCard extends StatelessWidget {
+  final WorkoutSession session;
+  const _RecentWorkoutCard({required this.session});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = ExerciseDataService.getCategoryColor(session.category);
+    final icon = ExerciseDataService.getCategoryIcon(session.category);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
           Container(
-            width: 60,
-            height: 60,
+            width: 46,
+            height: 46,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(10),
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: color, size: 30),
+            child: Icon(icon, color: color, size: 22),
           ),
-          const SizedBox(width: 15),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  '${session.category} Workout',
                   style: const TextStyle(
-                    fontSize: 18,
                     fontWeight: FontWeight.bold,
+                    color: AppColors.textDark,
+                    fontSize: 14,
                   ),
                 ),
-                const SizedBox(height: 5),
                 Text(
-                  subtitle,
-                  style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                  session.date.substring(0, 10),
+                  style: const TextStyle(
+                    color: AppColors.textGrey,
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
           ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${session.durationMinutes} min',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textDark,
+                ),
+              ),
+              Text(
+                '${session.caloriesBurned.toStringAsFixed(0)} cal',
+                style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Empty Workouts ────────────────────────────────────────────────────────────
+class _EmptyWorkouts extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(15),
+              color: AppColors.softBlue,
+              shape: BoxShape.circle,
             ),
-            child: Row(
+            child: const Icon(
+              Icons.fitness_center_rounded,
+              size: 40,
+              color: AppColors.sageGreen,
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'No workouts yet',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textDark,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Complete a workout to see your history here!',
+            style: TextStyle(fontSize: 13, color: AppColors.textGrey),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => WorkoutDetailPage(
+                  category: ExerciseDataService.categories.first,
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.play_arrow_rounded, size: 18),
+            label: const Text('Start a Workout'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.sageGreen,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              elevation: 0,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Motivation Card ───────────────────────────────────────────────────────────
+class _MotivationCard extends StatelessWidget {
+  final List<Map<String, String>> _quotes = const [
+    {
+      'q': 'Push yourself, because no one else is going to do it for you.',
+      'a': 'Unknown',
+    },
+    {
+      'q': 'The only bad workout is the one that didn\'t happen.',
+      'a': 'Unknown',
+    },
+    {
+      'q':
+          'Your body can stand almost anything. It\'s your mind you have to convince.',
+      'a': 'Unknown',
+    },
+    {'q': 'Success starts with self-discipline.', 'a': 'Unknown'},
+    {'q': 'Don\'t wish for it. Work for it.', 'a': 'Unknown'},
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _quotes[DateTime.now().day % _quotes.length];
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.softPurple,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFB39DDB).withOpacity(0.3)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('💬', style: TextStyle(fontSize: 26)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.timer_outlined, size: 16, color: color),
-                const SizedBox(width: 5),
                 Text(
-                  time,
-                  style: TextStyle(color: color, fontWeight: FontWeight.bold),
+                  q['q']!,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF4527A0),
+                    fontWeight: FontWeight.w500,
+                    height: 1.5,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '— Daily Motivation',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: const Color(0xFF4527A0).withOpacity(0.6),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
